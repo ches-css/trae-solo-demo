@@ -3,7 +3,7 @@ import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
 
 export default defineConfig({
-  base: '/trae-solo-demo/', 
+  base: '/trae-solo-demo/',
   plugins: [vue()],
   resolve: {
     alias: {
