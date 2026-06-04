@@ -1,0 +1,68 @@
+{
+  "nav": {
+    "home": "Home",
+    "courses": "Courses",
+    "instructors": "Instructors",
+    "lang": "中文"
+  },
+  "home": {
+    "heroTitle": "Start Your Learning Journey",
+    "heroSubtitle": "Top instructors, quality courses, helping you achieve career breakthroughs and personal growth",
+    "heroBtn": "Browse Courses",
+    "featuresTitle": "Why Choose Us",
+    "feature1Title": "Quality Courses",
+    "feature1Desc": "Well-designed curriculum covering cutting-edge technology and practical skills",
+    "feature2Title": "Expert Instructors",
+    "feature2Desc": "Industry veterans sharing real project experience and insights",
+    "feature3Title": "Flexible Learning",
+    "feature3Desc": "Learn online anytime, anywhere, at your own pace",
+    "feature4Title": "Certification",
+    "feature4Desc": "Earn certificates upon completion to boost your career competitiveness",
+    "hotCoursesTitle": "Popular Courses",
+    "viewMore": "View More",
+    "topInstructorsTitle": "Top Instructors"
+  },
+  "courses": {
+    "title": "All Courses",
+    "subtitle": "Explore our rich curriculum and find your learning path",
+    "all": "All",
+    "programming": "Programming",
+    "design": "Design",
+    "business": "Business",
+    "language": "Language",
+    "enroll": "Enroll Now",
+    "price": "${price}"
+  },
+  "instructors": {
+    "title": "Our Instructors",
+    "subtitle": "Senior experts from various fields bringing you high-quality learning experiences",
+    "coursesCount": "{count} Courses"
+  },
+  "enrollment": {
+    "title": "Course Enrollment",
+    "course": "Enrolling Course",
+    "name": "Name",
+    "namePlaceholder": "Enter your name",
+    "email": "Email",
+    "emailPlaceholder": "Enter your email",
+    "phone": "Phone",
+    "phonePlaceholder": "Enter your phone number",
+    "note": "Note",
+    "notePlaceholder": "Any additional requirements",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "success": "Enrollment successful! We will contact you soon.",
+    "nameRequired": "Name is required",
+    "emailRequired": "Email is required",
+    "emailInvalid": "Invalid email format",
+    "phoneRequired": "Phone is required"
+  },
+  "footer": {
+    "desc": "Dedicated to providing quality online education for learners",
+    "quickLinks": "Quick Links",
+    "contact": "Contact Us",
+    "email": "Email: contact{'@'}edupro.com",
+    "phone": "Phone: 400-888-8888",
+    "copyright": "© 2026 EduPro. All rights reserved."
+  }
+}
