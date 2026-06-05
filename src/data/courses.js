@@ -78,5 +78,15 @@ export const courses = [
     category: 'business',
     image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=digital%20marketing%20analytics%20dashboard%20clean%20modern&image_size=landscape_16_9',
     hot: false
+  },
+  {
+    id: 9,
+    title: { zh: '生成式AI入门', en: 'Introduction to Generative AI' },
+    description: { zh: '系统学习生成式AI核心概念，掌握Prompt工程与大模型应用开发基础', en: 'Systematically learn core concepts of Generative AI, master prompt engineering and LLM application development' },
+    instructor: { zh: '宋敏', en: 'Song Min' },
+    price: 199,
+    category: 'programming',
+    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=generative%20AI%20artificial%20intelligence%20neural%20network%20clean%20modern%20tech&image_size=landscape_16_9',
+    hot: true
   }
 ]

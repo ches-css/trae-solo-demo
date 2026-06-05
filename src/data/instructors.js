@@ -43,5 +43,14 @@ export const instructors = [
     bio: { zh: 'TEFL认证教师，10年英语教学经验，专注职场英语与跨文化沟通培训。', en: 'TEFL certified teacher, 10 years of English teaching, focused on workplace English and cross-cultural communication.' },
     avatar: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=professional%20female%20western%20teacher%20portrait%20headshot%20clean%20background&image_size=square',
     coursesCount: 1
+  },
+  {
+    id: 6,
+    name: { zh: '宋敏', en: 'Song Min' },
+    title: { zh: 'AI技术专家', en: 'AI Technology Expert' },
+    specialty: { zh: '生成式AI / Prompt工程 / 大模型应用', en: 'Generative AI / Prompt Engineering / LLM Applications' },
+    bio: { zh: '专注人工智能领域研究与应用，拥有丰富的大模型落地实践经验，致力于AI技术普及教育。', en: 'Focused on AI research and applications, with rich experience in LLM deployment, dedicated to AI technology education.' },
+    avatar: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=professional%20female%20asian%20tech%20expert%20portrait%20headshot%20clean%20background&image_size=square',
+    coursesCount: 1
   }
 ]
