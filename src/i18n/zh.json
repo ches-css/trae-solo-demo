@@ -1,0 +1,68 @@
+{
+  "nav": {
+    "home": "首页",
+    "courses": "课程",
+    "instructors": "讲师",
+    "lang": "EN"
+  },
+  "home": {
+    "heroTitle": "开启你的学习之旅",
+    "heroSubtitle": "汇聚顶尖讲师，提供优质课程，助你实现职业突破与个人成长",
+    "heroBtn": "浏览课程",
+    "featuresTitle": "为什么选择我们",
+    "feature1Title": "优质课程",
+    "feature1Desc": "精心设计的课程体系，覆盖前沿技术与实战技能",
+    "feature2Title": "专业讲师",
+    "feature2Desc": "行业资深专家授课，分享真实项目经验与洞察",
+    "feature3Title": "灵活学习",
+    "feature3Desc": "随时随地在线学习，按自己的节奏安排进度",
+    "feature4Title": "证书认证",
+    "feature4Desc": "完成课程获取认证证书，提升职业竞争力",
+    "hotCoursesTitle": "热门课程",
+    "viewMore": "查看更多",
+    "topInstructorsTitle": "优秀讲师"
+  },
+  "courses": {
+    "title": "全部课程",
+    "subtitle": "探索丰富的课程体系，找到适合你的学习路径",
+    "all": "全部",
+    "programming": "编程",
+    "design": "设计",
+    "business": "商业",
+    "language": "语言",
+    "enroll": "立即报名",
+    "price": "¥{price}"
+  },
+  "instructors": {
+    "title": "讲师团队",
+    "subtitle": "来自各领域的资深专家，为你带来高质量的学习体验",
+    "coursesCount": "{count} 门课程"
+  },
+  "enrollment": {
+    "title": "课程报名",
+    "course": "报名课程",
+    "name": "姓名",
+    "namePlaceholder": "请输入您的姓名",
+    "email": "邮箱",
+    "emailPlaceholder": "请输入您的邮箱",
+    "phone": "手机号",
+    "phonePlaceholder": "请输入您的手机号",
+    "note": "备注",
+    "notePlaceholder": "如有其他需求请填写",
+    "submit": "提交报名",
+    "cancel": "取消",
+    "success": "报名成功！我们将尽快与您联系。",
+    "nameRequired": "请输入姓名",
+    "emailRequired": "请输入邮箱",
+    "emailInvalid": "邮箱格式不正确",
+    "phoneRequired": "请输入手机号"
+  },
+  "footer": {
+    "desc": "致力于为学习者提供优质的在线教育服务",
+    "quickLinks": "快速链接",
+    "contact": "联系我们",
+    "email": "邮箱：contact{'@'}edupro.com",
+    "phone": "电话：400-888-8888",
+    "copyright": "© 2026 EduPro. 保留所有权利。"
+  }
+}
