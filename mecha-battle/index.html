@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>像素风机甲对战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0f;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            border: 4px solid #3d3d5c;
+            box-shadow: 0 0 40px rgba(247, 37, 133, 0.3), inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .controls {
+            display: flex;
+            gap: 60px;
+            margin-top: 20px;
+            color: #888;
+            font-size: 12px;
+        }
+
+        .player-controls {
+            text-align: center;
+        }
+
+        .player-controls h3 {
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .p1 h3 { color: #e63946; }
+        .p2 h3 { color: #4895ef; }
+
+        .key {
+            display: inline-block;
+            background: #2a2a3e;
+            border: 1px solid #4a4a6e;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin: 1px;
+            font-size: 11px;
+        }
+
+        .title {
+            color: #f72585;
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #f72585;
+            letter-spacing: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1 class="title">像素风机甲对战</h1>
+    <div class="game-container">
+        <canvas id="game" width="800" height="450"></canvas>
+    </div>
+    <div class="controls">
+        <div class="player-controls p1">
+            <h3>机甲 Alpha (红)</h3>
+            <div><span class="key">A</span><span class="key">D</span> 移动</div>
+            <div><span class="key">W</span> 跳跃</div>
+            <div><span class="key">J</span> 攻击</div>
+            <div><span class="key">K</span> 防御</div>
+        </div>
+        <div class="player-controls p2">
+            <h3>机甲 Beta (蓝)</h3>
+            <div><span class="key">←</span><span class="key">→</span> 移动</div>
+            <div><span class="key">↑</span> 跳跃</div>
+            <div><span class="key">1</span> 攻击</div>
+            <div><span class="key">2</span> 防御</div>
+        </div>
+    </div>
+
+    <script>
+    // ==================== 常量定义 ====================
+    const CANVAS_WIDTH = 800;
+    const CANVAS_HEIGHT = 450;
+    const GROUND_Y = 380;
+    const GRAVITY = 0.6;
+    const PIXEL_SCALE = 3;
+
+    const COLORS = {
+        bg: '#1a1a2e',
+        ground: '#3d3d5c',
+        groundTop: '#5c5c8a',
+        p1: '#e63946',
+        p1Dark: '#a32831',
+        p2: '#4895ef',
+        p2Dark: '#2d6cb5',
+        ui: '#f72585',
+        uiYellow: '#fee440',
+        white: '#ffffff',
+        black: '#000000'
+    };
+
+    const GAME_STATES = {
+        MENU: 'menu',
+        COUNTDOWN: 'countdown',
+        PLAYING: 'playing',
+        GAME_OVER: 'gameOver'
+    };
+
+    // ==================== 游戏状态 ====================
+    const game = {
+        state: GAME_STATES.MENU,
+        countdownValue: 3,
+        countdownTimer: 0,
+        winner: null,
+        particles: [],
+        stars: []
+    };
+
+    // 初始化星空背景
+    for (let i = 0; i < 50; i++) {
+        game.stars.push({
+            x: Math.random() * CANVAS_WIDTH,
+            y: Math.random() * (GROUND_Y - 50),
+            size: Math.random() * 2 + 1,
+            twinkle: Math.random() * Math.PI * 2
+        });
+    }
+
+    // ==================== 输入处理 ====================
+    const keys = {};
+
+    document.addEventListener('keydown', (e) => {
+        keys[e.key.toLowerCase()] = true;
+        keys[e.key] = true;
+        
+        if (game.state === GAME_STATES.MENU && (e.key === ' ' || e.key === 'Enter')) {
+            startGame();
+        }
+        if (game.state === GAME_STATES.GAME_OVER && (e.key === ' ' || e.key === 'Enter')) {
+            resetGame();
+        }
+    });
+
+    document.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+        keys[e.key] = false;
+    });
+
+    // ==================== 机甲类 ====================
+    class Mecha {
+        constructor(x, isPlayer1) {
+            this.x = x;
+            this.y = GROUND_Y;
+            this.vx = 0;
+            this.vy = 0;
+            this.width = 50;
+            this.height = 70;
+            this.isPlayer1 = isPlayer1;
+            this.health = 100;
+            this.maxHealth = 100;
+            this.state = 'idle';
+            this.facing = isPlayer1 ? 1 : -1;
+            this.animFrame = 0;
+            this.animTimer = 0;
+            this.attackCooldown = 0;
+            this.hurtTimer = 0;
+            this.defendTimer = 0;
+            this.isOnGround = true;
+        }
+
+        update() {
+            // 动画帧更新
+            this.animTimer++;
+            if (this.animTimer > 8) {
+                this.animTimer = 0;
+                this.animFrame = (this.animFrame + 1) % 4;
+            }
+
+            // 冷却更新
+            if (this.attackCooldown > 0) this.attackCooldown--;
+            if (this.hurtTimer > 0) this.hurtTimer--;
+            if (this.defendTimer > 0) this.defendTimer--;
+
+            // 物理更新
+            this.vy += GRAVITY;
+            this.x += this.vx;
+            this.y += this.vy;
+
+            // 地面碰撞
+            if (this.y >= GROUND_Y) {
+                this.y = GROUND_Y;
+                this.vy = 0;
+                this.isOnGround = true;
+            }
+
+            // 边界限制
+            if (this.x < 20) this.x = 20;
+            if (this.x > CANVAS_WIDTH - 20 - this.width) this.x = CANVAS_WIDTH - 20 - this.width;
+
+            // 速度衰减
+            this.vx *= 0.85;
+
+            // 状态更新
+            if (this.hurtTimer > 0) {
+                this.state = 'hurt';
+            } else if (this.defendTimer > 0) {
+                this.state = 'defend';
+            } else if (this.attackCooldown > 15) {
+                this.state = 'attack';
+            } else if (!this.isOnGround) {
+                this.state = 'jump';
+            } else if (Math.abs(this.vx) > 0.5) {
+                this.state = 'walk';
+            } else {
+                this.state = 'idle';
+            }
+        }
+
+        move(dir) {
+            this.vx += dir * 1.2;
+            if (this.vx > 5) this.vx = 5;
+            if (this.vx < -5) this.vx = -5;
+            this.facing = dir;
+        }
+
+        jump() {
+            if (this.isOnGround) {
+                this.vy = -12;
+                this.isOnGround = false;
+            }
+        }
+
+        attack() {
+            if (this.attackCooldown === 0) {
+                this.attackCooldown = 30;
+                this.createAttackEffect();
+                return true;
+            }
+            return false;
+        }
+
+        defend() {
+            this.defendTimer = 10;
+        }
+
+        takeDamage(amount) {
+            const actualDamage = this.defendTimer > 0 ? Math.floor(amount / 2) : amount;
+            this.health -= actualDamage;
+            this.hurtTimer = 15;
+            this.vx = -this.facing * 5;
+            
+            // 创建受击粒子
+            for (let i = 0; i < 8; i++) {
+                game.particles.push({
+                    x: this.x + this.width / 2,
+                    y: this.y - this.height / 2,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 20,
+                    color: this.isPlayer1 ? COLORS.p1 : COLORS.p2
+                });
+            }
+            
+            if (this.health <= 0) {
+                this.health = 0;
+                game.state = GAME_STATES.GAME_OVER;
+                game.winner = this.isPlayer1 ? '机甲 Beta' : '机甲 Alpha';
+            }
+        }
+
+        createAttackEffect() {
+            const attackX = this.facing === 1 ? this.x + this.width : this.x - 30;
+            for (let i = 0; i < 5; i++) {
+                game.particles.push({
+                    x: attackX + Math.random() * 20,
+                    y: this.y - this.height / 2 + Math.random() * 30,
+                    vx: this.facing * (Math.random() * 3 + 2),
+                    vy: (Math.random() - 0.5) * 3,
+                    life: 15,
+                    color: COLORS.uiYellow
+                });
+            }
+        }
+
+        getHitbox() {
+            return {
+                x: this.x,
+                y: this.y - this.height,
+                width: this.width,
+                height: this.height
+            };
+        }
+
+        getAttackHitbox() {
+            if (this.attackCooldown < 20) return null;
+            const range = 40;
+            return {
+                x: this.facing === 1 ? this.x + this.width : this.x - range,
+                y: this.y - this.height,
+                width: range,
+                height: this.height
+            };
+        }
+    }
+
+    // ==================== 玩家实例 ====================
+    let player1, player2;
+
+    function initPlayers() {
+        player1 = new Mecha(100, true);
+        player2 = new Mecha(600, false);
+    }
+
+    // ==================== 碰撞检测 ====================
+    function checkCollision(box1, box2) {
+        if (!box1 || !box2) return false;
+        return box1.x < box2.x + box2.width &&
+               box1.x + box1.width > box2.x &&
+               box1.y < box2.y + box2.height &&
+               box1.y + box1.height > box2.y;
+    }
+
+    // ==================== 游戏控制 ====================
+    function startGame() {
+        initPlayers();
+        game.state = GAME_STATES.COUNTDOWN;
+        game.countdownValue = 3;
+        game.countdownTimer = 60;
+    }
+
+    function resetGame() {
+        game.state = GAME_STATES.MENU;
+        game.winner = null;
+        game.particles = [];
+    }
+
+    function handleInput() {
+        // 玩家1控制 (WASD + J K)
+        if (keys['a']) player1.move(-1);
+        if (keys['d']) player1.move(1);
+        if (keys['w']) player1.jump();
+        if (keys['j']) player1.attack();
+        if (keys['k']) player1.defend();
+
+        // 玩家2控制 (方向键 + 1 2)
+        if (keys['arrowleft']) player2.move(-1);
+        if (keys['arrowright']) player2.move(1);
+        if (keys['arrowup']) player2.jump();
+        if (keys['1']) player2.attack();
+        if (keys['2']) player2.defend();
+    }
+
+    function updateGame() {
+        if (game.state === GAME_STATES.COUNTDOWN) {
+            game.countdownTimer--;
+            if (game.countdownTimer <= 0) {
+                game.countdownValue--;
+                game.countdownTimer = 60;
+                if (game.countdownValue <= 0) {
+                    game.state = GAME_STATES.PLAYING;
+                }
+            }
+            return;
+        }
+
+        if (game.state !== GAME_STATES.PLAYING) return;
+
+        handleInput();
+        player1.update();
+        player2.update();
+
+        // 攻击碰撞检测
+        const p1Attack = player1.getAttackHitbox();
+        const p2Attack = player2.getAttackHitbox();
+        const p1Hit = player1.getHitbox();
+        const p2Hit = player2.getHitbox();
+
+        if (p1Attack && checkCollision(p1Attack, p2Hit)) {
+            player2.takeDamage(10);
+        }
+        if (p2Attack && checkCollision(p2Attack, p1Hit)) {
+            player1.takeDamage(10);
+        }
+
+        // 面向对方
+        if (player1.state !== 'attack' && player1.state !== 'hurt') {
+            player1.facing = player1.x < player2.x ? 1 : -1;
+        }
+        if (player2.state !== 'attack' && player2.state !== 'hurt') {
+            player2.facing = player2.x < player1.x ? 1 : -1;
+        }
+
+        // 更新粒子
+        game.particles = game.particles.filter(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life--;
+            return p.life > 0;
+        });
+    }
+
+    // ==================== 渲染 ====================
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    function drawPixelRect(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.floor(x), Math.floor(y), w, h);
+    }
+
+    function drawBackground() {
+        // 背景渐变
+        const gradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+        gradient.addColorStop(0, '#0a0a1a');
+        gradient.addColorStop(1, '#1a1a2e');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        // 星星
+        game.stars.forEach(star => {
+            star.twinkle += 0.05;
+            const alpha = 0.5 + Math.sin(star.twinkle) * 0.5;
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+            ctx.fillRect(Math.floor(star.x), Math.floor(star.y), star.size, star.size);
+        });
+
+        // 地面
+        drawPixelRect(0, GROUND_Y, CANVAS_WIDTH, CANVAS_HEIGHT - GROUND_Y, COLORS.ground);
+        drawPixelRect(0, GROUND_Y, CANVAS_WIDTH, 4, COLORS.groundTop);
+
+        // 地面网格线
+        ctx.strokeStyle = '#4a4a7a';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < CANVAS_WIDTH; i += 40) {
+            ctx.beginPath();
+            ctx.moveTo(i, GROUND_Y);
+            ctx.lineTo(i, CANVAS_HEIGHT);
+            ctx.stroke();
+        }
+    }
+
+    function drawMecha(mecha) {
+        const x = Math.floor(mecha.x);
+        const y = Math.floor(mecha.y);
+        const baseColor = mecha.isPlayer1 ? COLORS.p1 : COLORS.p2;
+        const darkColor = mecha.isPlayer1 ? COLORS.p1Dark : COLORS.p2Dark;
+
+        // 受击闪烁
+        if (mecha.hurtTimer > 0 && mecha.hurtTimer % 4 < 2) {
+            ctx.globalAlpha = 0.5;
+        }
+
+        // 防御光效
+        if (mecha.defendTimer > 0) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.beginPath();
+            ctx.arc(x + mecha.width / 2, y - mecha.height / 2, 45, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(x + mecha.width / 2, y);
+        ctx.scale(mecha.facing, 1);
+        ctx.translate(-mecha.width / 2, 0);
+
+        // 身体
+        drawPixelRect(10, -60, 30, 40, baseColor);
+        drawPixelRect(12, -58, 26, 36, darkColor);
+
+        // 头部
+        drawPixelRect(15, -75, 20, 18, baseColor);
+        drawPixelRect(17, -73, 16, 14, darkColor);
+        
+        // 眼睛
+        const eyeY = -68;
+        drawPixelRect(22, eyeY, 4, 4, '#ffffff');
+        drawPixelRect(28, eyeY, 4, 4, '#ffffff');
+
+        // 腿部动画
+        const legOffset = mecha.state === 'walk' ? Math.sin(mecha.animFrame * Math.PI / 2) * 6 : 0;
+        const legOffset2 = mecha.state === 'walk' ? -Math.sin(mecha.animFrame * Math.PI / 2) * 6 : 0;
+
+        // 腿
+        drawPixelRect(12, -20, 10, 22, darkColor);
+        drawPixelRect(28, -20, 10, 22, darkColor);
+
+        // 脚
+        drawPixelRect(10, -2 + legOffset, 14, 6, baseColor);
+        drawPixelRect(26, -2 + legOffset2, 14, 6, baseColor);
+
+        // 手臂
+        const armY = -55;
+        let armOffset = 0;
+        if (mecha.state === 'attack') {
+            armOffset = 15;
+        } else if (mecha.state === 'walk') {
+            armOffset = Math.sin(mecha.animFrame * Math.PI / 2) * 4;
+        }
+
+        // 手臂
+        drawPixelRect(0, armY + armOffset, 12, 8, baseColor);
+        drawPixelRect(38, armY - armOffset, 12, 8, baseColor);
+
+        // 拳头/武器
+        if (mecha.state === 'attack') {
+            drawPixelRect(-8, armY + armOffset, 10, 10, COLORS.uiYellow);
+        }
+
+        // 防御盾牌
+        if (mecha.defendTimer > 0) {
+            drawPixelRect(-5, -65, 8, 50, 'rgba(255, 255, 255, 0.6)');
+        }
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
+    }
+
+    function drawHealthBar(x, y, health, maxHealth, isPlayer1) {
+        const width = 200;
+        const height = 20;
+        const color = isPlayer1 ? COLORS.p1 : COLORS.p2;
+
+        // 背景
+        drawPixelRect(x, y, width, height, '#1a1a2e');
+        drawPixelRect(x + 2, y + 2, width - 4, height - 4, '#2a2a3e');
+
+        // 血量
+        const healthWidth = (health / maxHealth) * (width - 4);
+        drawPixelRect(x + 2, y + 2, healthWidth, height - 4, color);
+
+        // 边框
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, width, height);
+
+        // 名称
+        ctx.fillStyle = color;
+        ctx.font = 'bold 14px Courier New';
+        ctx.fillText(isPlayer1 ? '机甲 Alpha' : '机甲 Beta', x, y - 8);
+
+        // 血量数值
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '12px Courier New';
+        ctx.fillText(`${health}/${maxHealth}`, x + width / 2 - 20, y + 15);
+    }
+
+    function drawParticles() {
+        game.particles.forEach(p => {
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.life / 20;
+            ctx.fillRect(Math.floor(p.x), Math.floor(p.y), 4, 4);
+        });
+        ctx.globalAlpha = 1;
+    }
+
+    function drawUI() {
+        // 血条
+        drawHealthBar(30, 30, player1.health, player1.maxHealth, true);
+        drawHealthBar(CANVAS_WIDTH - 230, 30, player2.health, player2.maxHealth, false);
+
+        // VS 标识
+        ctx.fillStyle = COLORS.ui;
+        ctx.font = 'bold 24px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText('VS', CANVAS_WIDTH / 2, 45);
+        ctx.textAlign = 'left';
+    }
+
+    function drawMenu() {
+        drawBackground();
+
+        // 半透明遮罩
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        // 标题
+        ctx.fillStyle = COLORS.ui;
+        ctx.font = 'bold 48px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText('像素风机甲对战', CANVAS_WIDTH / 2, 150);
+
+        // 副标题
+        ctx.fillStyle = COLORS.uiYellow;
+        ctx.font = '20px Courier New';
+        ctx.fillText('MECHA BATTLE', CANVAS_WIDTH / 2, 185);
+
+        // 闪烁提示
+        if (Math.floor(Date.now() / 500) % 2 === 0) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '18px Courier New';
+            ctx.fillText('按 空格键 或 Enter 开始游戏', CANVAS_WIDTH / 2, 300);
+        }
+
+        // 机甲预览
+        ctx.save();
+        ctx.translate(200, 350);
+        ctx.scale(2, 2);
+        
+        // 预览机甲Alpha
+        drawPixelRect(10, -60, 30, 40, COLORS.p1);
+        drawPixelRect(15, -75, 20, 18, COLORS.p1);
+        drawPixelRect(22, -68, 4, 4, '#ffffff');
+        drawPixelRect(28, -68, 4, 4, '#ffffff');
+        drawPixelRect(10, -2, 14, 6, COLORS.p1);
+        drawPixelRect(26, -2, 14, 6, COLORS.p1);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(550, 350);
+        ctx.scale(-2, 2);
+        
+        // 预览机甲Beta
+        drawPixelRect(10, -60, 30, 40, COLORS.p2);
+        drawPixelRect(15, -75, 20, 18, COLORS.p2);
+        drawPixelRect(22, -68, 4, 4, '#ffffff');
+        drawPixelRect(28, -68, 4, 4, '#ffffff');
+        drawPixelRect(10, -2, 14, 6, COLORS.p2);
+        drawPixelRect(26, -2, 14, 6, COLORS.p2);
+        ctx.restore();
+
+        ctx.textAlign = 'left';
+    }
+
+    function drawCountdown() {
+        drawBackground();
+        drawMecha(player1);
+        drawMecha(player2);
+        drawParticles();
+
+        // 倒计时遮罩
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        // 倒计时数字
+        ctx.fillStyle = COLORS.uiYellow;
+        ctx.font = 'bold 120px Courier New';
+        ctx.textAlign = 'center';
+        
+        if (game.countdownValue > 0) {
+            ctx.fillText(game.countdownValue, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 40);
+        } else {
+            ctx.fillStyle = COLORS.ui;
+            ctx.font = 'bold 80px Courier New';
+            ctx.fillText('FIGHT!', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 40);
+        }
+        ctx.textAlign = 'left';
+    }
+
+    function drawGameOver() {
+        drawBackground();
+        drawMecha(player1);
+        drawMecha(player2);
+        drawParticles();
+
+        // 遮罩
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        // K.O. 文字
+        ctx.fillStyle = COLORS.ui;
+        ctx.font = 'bold 80px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText('K.O.', CANVAS_WIDTH / 2, 150);
+
+        // 胜利者
+        const winnerColor = game.winner === '机甲 Alpha' ? COLORS.p1 : COLORS.p2;
+        ctx.fillStyle = winnerColor;
+        ctx.font = 'bold 36px Courier New';
+        ctx.fillText(game.winner + ' 胜利!', CANVAS_WIDTH / 2, 220);
+
+        // 重新开始提示
+        if (Math.floor(Date.now() / 500) % 2 === 0) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '18px Courier New';
+            ctx.fillText('按 空格键 或 Enter 重新开始', CANVAS_WIDTH / 2, 320);
+        }
+
+        ctx.textAlign = 'left';
+    }
+
+    function render() {
+        ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        switch (game.state) {
+            case GAME_STATES.MENU:
+                drawMenu();
+                break;
+            case GAME_STATES.COUNTDOWN:
+                drawCountdown();
+                break;
+            case GAME_STATES.PLAYING:
+                drawBackground();
+                drawMecha(player1);
+                drawMecha(player2);
+                drawParticles();
+                drawUI();
+                break;
+            case GAME_STATES.GAME_OVER:
+                drawGameOver();
+                break;
+        }
+    }
+
+    // ==================== 游戏循环 ====================
+    function gameLoop() {
+        updateGame();
+        render();
+        requestAnimationFrame(gameLoop);
+    }
+
+    // ==================== 启动游戏 ====================
+    initPlayers();
+    gameLoop();
+    </script>
+</body>
+</html>
