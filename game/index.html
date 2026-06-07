@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>像素机甲对战</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-wrapper">
+            <canvas id="gameCanvas" width="640" height="480"></canvas>
+            
+            <div id="ui-overlay" class="ui-overlay">
+                <div id="start-screen" class="screen active">
+                    <h1 class="game-title">像素机甲对战</h1>
+                    <p class="subtitle">MECH BATTLE</p>
+                    <button id="startBtn" class="pixel-btn">开始游戏</button>
+                    <div class="controls-info">
+                        <p class="info-title">操作说明</p>
+                        <div class="controls-row">
+                            <div class="player-controls">
+                                <span class="player-label">玩家1 (红)</span>
+                                <span class="keys">A/D 移动 | W 攻击 | S 防御</span>
+                            </div>
+                            <div class="player-controls">
+                                <span class="player-label">玩家2 (蓝)</span>
+                                <span class="keys">←/→ 移动 | ↑ 攻击 | ↓ 防御</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="end-screen" class="screen">
+                    <h2 id="winner-text" class="winner-text"></h2>
+                    <button id="restartBtn" class="pixel-btn">再来一局</button>
+                </div>
+            </div>
+            
+            <div id="mobile-controls" class="mobile-controls">
+                <div class="control-group player1-controls">
+                    <button class="control-btn" data-action="p1-left">◀</button>
+                    <div class="vertical-btns">
+                        <button class="control-btn" data-action="p1-attack">攻击</button>
+                        <button class="control-btn" data-action="p1-defend">防御</button>
+                    </div>
+                    <button class="control-btn" data-action="p1-right">▶</button>
+                </div>
+                <div class="control-group player2-controls">
+                    <button class="control-btn" data-action="p2-left">◀</button>
+                    <div class="vertical-btns">
+                        <button class="control-btn" data-action="p2-attack">攻击</button>
+                        <button class="control-btn" data-action="p2-defend">防御</button>
+                    </div>
+                    <button class="control-btn" data-action="p2-right">▶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/mech.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
